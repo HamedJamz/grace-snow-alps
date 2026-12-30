@@ -91,9 +91,6 @@ shows the same workflow step by step. Tested with Python 3.12 and 3.13.
 | Harmonic fit, trend error correction, Gaussian kernel | published methods, implemented in `src/` |
 | Region, comparison, sensitivity tests, code and figures | this project |
 
-The December 2026 revision (leakage and period tests, unit tests and documentation) was made with the
-help of an AI assistant (Claude, Anthropic).
-
 ## References and licence
 
 References: [`docs/methods.md`](docs/methods.md#references) and
