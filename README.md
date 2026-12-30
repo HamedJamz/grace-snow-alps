@@ -57,8 +57,8 @@ Reasons, formulas and all sensitivity tests: [`docs/methods.md`](docs/methods.md
 
 ## Validation and robustness
 
-- The two GRACE products use the same solution dates and correlate with r = 0.98. They share most of
-  their input data, so this is not independent evidence.
+- The two GRACE products use the same solution dates and correlate with r = 0.98. COST-G is a
+  combination that includes the GFZ solution, so this is not independent evidence.
 - Changing the snow threshold (30, 50, 100 mm) changes the TWS amplitude by 2 mm and the trend by 0.2 mm/yr.
 - A block bootstrap gives trend errors of 0.9 (GFZ) and 0.8 mm/yr (COST-G), slightly below those in the table.
 - **Missing:** a comparison with snow observations and with an independent leakage model.

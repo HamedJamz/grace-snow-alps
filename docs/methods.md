@@ -65,7 +65,7 @@ common months differ by at most 5 days. On the 257 common months the GFZ trend i
 GravIS contains a layer described as "spatial leakage contained in tws", estimated from differences
 between filters of different strength. The technical note gives no sign convention for a correction.
 The wording suggests TWS − leakage. In the European subset, the layer is also negatively correlated with
-TWS, as expected for *more smoothed minus less smoothed*. The opposite sign is listed so that the reader
+TWS (median r = −0.4, one-off test), as expected for *more smoothed minus less smoothed*. The opposite sign is listed so that the reader
 can see how much depends on this reading (`outputs/sensitivity_leakage.csv`).
 
 | Product | Series | Annual amplitude | Trend |
@@ -110,7 +110,8 @@ therefore do not show that glacier melt explains the TWS decline.
 | Amplitude of smoothed SWE | 57 mm | 45 mm | 29 mm | 20 mm |
 
 The ERA5-Land subset ends at 4–18°E and 43–49°N, and snow outside it is set to zero before smoothing.
-Filling the outside with the mean of low-snow cells changes the smoothed amplitudes by less than 1 mm.
+Filling the outside with the mean of low-snow cells changes the smoothed amplitudes by less than 1 mm (one-off
+test, not part of `run_analysis.py`).
 
 ## Zugspitze
 
