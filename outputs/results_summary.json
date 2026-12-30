@@ -69,6 +69,17 @@
   "rms_gfz_minus_costg_mm": 16.3,
   "mean_regional_std_tws_mm": 22.4,
   "rms_regional_leakage_mm": 74.8,
+  "gfz_costg_common_months": 257,
+  "months_in_one_product_only": [
+    "2026-08"
+  ],
+  "tws_gfz_trend_common_months_mm_per_yr": -7.61,
+  "trend_err_block_bootstrap_24_months": {
+    "tws_gfz": 0.89,
+    "tws_costg": 0.79,
+    "swe": 0.65,
+    "soil": 0.31
+  },
   "zugspitze": {
     "era5_point_used": [
       47.39999999999998,
@@ -102,6 +113,11 @@
       "check": "Two GRACE products agree (r > 0.9)",
       "passed": true,
       "detail": "r = 0.981, RMS diff = 16.3 mm"
+    },
+    {
+      "check": "Both products use the same solution dates (within 5 days)",
+      "passed": true,
+      "detail": "largest difference 5.0 days; months in one product only: 2026-08"
     },
     {
       "check": "SWE peak is in late winter / spring (Feb\u2013Apr)",

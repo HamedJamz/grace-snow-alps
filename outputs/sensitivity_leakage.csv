@@ -1,0 +1,7 @@
+product,series,annual_amp_mm,annual_max_doy,trend_mm_yr,trend_err_ar1,rms_leakage_mm
+GFZ RL06,tws (used),57.8,74.0,-7.67,0.91,74.8
+GFZ RL06,tws - leakage,35.8,103.0,-11.86,1.09,74.8
+GFZ RL06,tws + leakage,85.9,62.0,-3.49,0.51,74.8
+COST-G RL02,tws (used),60.2,70.0,-6.76,1.06,26.2
+COST-G RL02,tws - leakage,53.6,75.0,-8.15,1.15,26.2
+COST-G RL02,tws + leakage,67.1,66.0,-5.38,0.69,26.2

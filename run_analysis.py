@@ -13,6 +13,7 @@ Usage:  python run_analysis.py
 """
 
 import json
+import sys
 import warnings
 
 import numpy as np
@@ -22,7 +23,7 @@ import xarray as xr
 from src.grace import PRODUCTS, ZUGSPITZE, ROOT, load_tws, regional_mean, to_series, area_weights
 from src.era5 import load_era5, glacier_mask, to_grace_grid
 from src.timeseries import (fit_seasonal_trend, monthly_climatology, to_monthly, anomaly,
-                            missing_months, design_matrix)
+                            missing_months, design_matrix, block_bootstrap_trend_sd)
 from src.smoothing import smooth
 from src import plotting as P
 
@@ -241,9 +242,53 @@ sens_radius.to_csv(OUT / "sensitivity_smoothing_radius.csv", index=False)
 print(sens_radius.to_string(index=False))
 
 # ------------------------------------------------------------------------------------
+# 5c. leakage, common months and sub-periods
+# ------------------------------------------------------------------------------------
+# GravIS provides an estimate of the "spatial leakage contained in tws". Its technical note
+# gives no sign convention for a correction. The wording suggests tws - leakage; the opposite
+# sign is listed too, so that the conclusion does not depend on this reading.
+leak_c = monthly_series(regional_mean(grace["COST-G RL02"].leakage, region))
+rows = []
+for name, t, lk in [("GFZ RL06", tws["GFZ RL06"], leak), ("COST-G RL02", tws["COST-G RL02"], leak_c)]:
+    for label, s in [("tws (used)", t), ("tws - leakage", t - lk), ("tws + leakage", t + lk)]:
+        f = fit(s)
+        rows.append({"product": name, "series": label, "annual_amp_mm": f["annual_amp"],
+                     "annual_max_doy": f["annual_max_doy"], "trend_mm_yr": f["trend_per_yr"],
+                     "trend_err_ar1": f["trend_err_ar1"], "rms_leakage_mm": np.sqrt((lk ** 2).mean())})
+sens_leak = pd.DataFrame(rows).round({"annual_amp_mm": 1, "annual_max_doy": 0, "trend_mm_yr": 2,
+                                      "trend_err_ar1": 2, "rms_leakage_mm": 1})
+sens_leak.to_csv(OUT / "sensitivity_leakage.csv", index=False)
+print(sens_leak.to_string(index=False))
+
+# trends for sub-periods; 2002-2014 matches the glacier study cited in the README
+rows = []
+for a, b in [("2002-04", "2026-08"), ("2002-04", "2014-12"), ("2002-04", "2017-06"), ("2018-06", "2026-08")]:
+    for k in ("tws_gfz", "tws_costg", "swe", "soil"):
+        s = df[k].loc[a:b].dropna()
+        f = fit(s)
+        rows.append({"first": a, "last": b, "series": k, "months": len(s), "trend_mm_yr": f["trend_per_yr"],
+                     "trend_err_ar1": f["trend_err_ar1"],
+                     "trend_gt_yr": mm_to_gt(f["trend_per_yr"], area_km2),
+                     "trend_err_gt_yr": mm_to_gt(f["trend_err_ar1"], area_km2)})
+trend_periods = pd.DataFrame(rows).round(2)
+trend_periods.to_csv(OUT / "trend_by_period.csv", index=False)
+print(trend_periods.to_string(index=False))
+
+trend_boot = {k: block_bootstrap_trend_sd(fits[k]) for k in ("tws_gfz", "tws_costg", "swe", "soil")}
+common = df.dropna()
+only_one = sorted(set(tws["GFZ RL06"].index.astype(str)) ^ set(tws["COST-G RL02"].index.astype(str)))
+mid = {p: pd.Series(grace[p].time.values, index=pd.DatetimeIndex(grace[p].time.values).to_period("M"))
+       .groupby(level=0).first() for p in PRODUCTS}
+date_diff = (mid["GFZ RL06"] - mid["COST-G RL02"]).dropna().abs().max() / pd.Timedelta(days=1)
+
+# ------------------------------------------------------------------------------------
 # 6. checks and summary
 # ------------------------------------------------------------------------------------
 check("Two GRACE products agree (r > 0.9)", r_products > 0.9, f"r = {r_products:.3f}, RMS diff = {rms_products:.1f} mm")
+check("Both products use the same solution dates (within 5 days)", date_diff <= 5,
+      f"largest difference {date_diff:.1f} days; months in one product only: {', '.join(only_one) or 'none'}")
+print("trend error, AR(1) / block bootstrap (mm/yr):",
+      ", ".join(f"{k} {fits[k]['trend_err_ar1']:.2f} / {trend_boot[k]:.2f}" for k in trend_boot))
 check("SWE peak is in late winter / spring (Feb–Apr)", clim["swe"].idxmax() in (2, 3, 4),
       f"maximum in month {clim['swe'].idxmax()}")
 src_mean = float(swe.sel(lat=slice(46.99, 47.95), lon=slice(9.99, 10.95)).isel(time=2).mean())
@@ -272,6 +317,10 @@ summary = {
     "corr_gfz_costg": round(float(r_products), 3), "rms_gfz_minus_costg_mm": round(rms_products, 1),
     "mean_regional_std_tws_mm": round(float(std_tws.mean()), 1),
     "rms_regional_leakage_mm": round(float(np.sqrt((leak ** 2).mean())), 1),
+    "gfz_costg_common_months": len(common),
+    "months_in_one_product_only": only_one,
+    "tws_gfz_trend_common_months_mm_per_yr": round(float(fit(common["tws_gfz"])["trend_per_yr"]), 2),
+    "trend_err_block_bootstrap_24_months": {k: round(v, 2) for k, v in trend_boot.items()},
     "zugspitze": {"era5_point_used": [float(pt.lat), float(pt.lon)], "nearest_point_was_glacier": pt_is_glacier,
                   "annual_amplitude_mm": {k: round(float(v), 1) for k, v in zamp.items()}},
     "glacier_points_removed": int(glac.sum()),
@@ -280,3 +329,5 @@ summary = {
 (OUT / "results_summary.json").write_text(json.dumps(summary, indent=2, default=str))
 print(json.dumps({k: v for k, v in summary.items() if k != "checks"}, indent=1, default=str))
 print(f"{sum(c['passed'] for c in checks)}/{len(checks)} checks passed")
+if not all(c["passed"] for c in checks):
+    sys.exit("At least one check failed.")
