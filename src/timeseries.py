@@ -71,6 +71,22 @@ def fit_seasonal_trend(series, t0=2010.0):
     }
 
 
+def block_bootstrap_trend_sd(fit_result, t0=2010.0, block=24, n_boot=1000, seed=0):
+    """Trend standard error from a moving-block bootstrap of the fit residuals.
+
+    Blocks of `block` consecutive values keep the memory of the residuals without assuming
+    an AR(1) process, so this is an independent check of trend_err_ar1.
+    """
+    fitted, res = fit_result["fitted"], fit_result["residual"].values
+    A = design_matrix(np.asarray(decimal_year(fitted.index), dtype=float), t0)
+    solve = np.linalg.pinv(A)[1]                       # row that returns the trend
+    rng = np.random.default_rng(seed)
+    n, n_blocks = len(res), int(np.ceil(len(res) / block))
+    starts = rng.integers(0, n - block + 1, size=(n_boot, n_blocks))
+    idx = (starts[:, :, None] + np.arange(block)).reshape(n_boot, -1)[:, :n]
+    return float(np.std(res[idx] @ solve))
+
+
 def monthly_climatology(series):
     """Mean value for each calendar month (1-12)."""
     s = series.dropna()
